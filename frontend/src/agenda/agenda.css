@@ -1,0 +1,45 @@
+.agenda { --alto: calc(100dvh - 13rem); }
+.agenda .rbc-calendar { height: max(var(--alto), 26rem); min-width: calc(3.8rem + var(--columnas) * 8.5rem); font-family: inherit; }
+.agenda :is(.rbc-time-view, .rbc-time-header, .rbc-time-content, .rbc-header, .rbc-day-bg, .rbc-timeslot-group, .rbc-time-header-content,
+  .rbc-time-view-resources .rbc-time-gutter, .rbc-row-resource, .rbc-day-slot .rbc-time-slot, .rbc-time-content > * + * > *) { border-color: var(--borde); }
+.agenda .rbc-time-view { border: 0; }
+.agenda .rbc-allday-cell { display: none; }
+.agenda .rbc-time-header-content > .rbc-row.rbc-row-resource { border-bottom: 0; }
+.agenda .rbc-time-view-resources .rbc-time-header-content > .rbc-row:not(.rbc-row-resource) { display: none; }
+.agenda .rbc-header { border-bottom: 0; padding: 0.55rem 0.5rem; font-weight: 700; text-transform: none; }
+.agenda .rbc-time-content { border-top: 1px solid var(--borde); }
+.agenda .rbc-timeslot-group { min-height: 3.6rem; }
+html[data-densidad='compacta'] .agenda .rbc-timeslot-group { min-height: 3rem; }
+.agenda .rbc-time-view-resources .rbc-time-gutter,
+.agenda .rbc-time-view-resources .rbc-time-header-gutter { background: var(--superficie); border-right: 1px solid var(--borde); z-index: 5; }
+.agenda .rbc-time-gutter .rbc-label { font-size: 0.8rem; color: var(--secundario); padding: 0 0.6rem; }
+.agenda .rbc-day-slot .rbc-time-slot { border-top: 1px solid transparent; }
+.agenda .rbc-today { background: transparent; }
+.agenda .rbc-day-slot .rbc-events-container { margin-right: 6px; }
+
+.agenda .hueco-fuera { background: color-mix(in oklab, var(--apagado) 65%, transparent); }
+.agenda .hueco-proximo:not(.hueco-fuera) { background: color-mix(in oklab, var(--sage-suave) 70%, transparent); }
+.agenda .rbc-day-slot .rbc-time-slot { cursor: pointer; }
+.agenda .rbc-day-slot .rbc-time-slot:hover { background: var(--sage-suave); }
+.agenda .rbc-slot-selection { background: var(--sage); color: var(--sobre-sage); border-radius: 6px; }
+
+/* La línea de "ahora": junto con el botón principal, lo único en color de acento. */
+.agenda .rbc-current-time-indicator { background: var(--acento); height: 2px; z-index: 4; }
+.agenda .rbc-current-time-indicator::before { content: ''; position: absolute; left: -1px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); }
+
+.agenda .rbc-event.turno { border: 1px solid var(--superficie); border-left: 4px solid currentColor; border-radius: 6px; padding: 3px 6px; background: var(--apagado); color: var(--texto); box-shadow: none; outline-offset: 1px; }
+.agenda .rbc-event.turno .rbc-event-label { display: none; }
+.agenda .rbc-event.turno .rbc-event-content { color: var(--texto); }
+.agenda .rbc-event.turno:hover { filter: brightness(0.97); }
+.agenda .rbc-event.turno:focus-visible, .agenda .rbc-event.turno.rbc-selected { outline: 2px solid var(--sage); }
+.agenda .turno-CONFIRMADO.rbc-event { background: var(--sage-suave); border-left-color: var(--sage); }
+.agenda .turno-PENDIENTE.rbc-event { background: var(--ambar-suave); border-left-color: var(--ambar); }
+.agenda .turno-ATENDIDO.rbc-event { background: var(--apagado); border-left-color: var(--secundario); }
+.agenda .turno-ATENDIDO.rbc-event .rbc-event-content { color: var(--secundario); }
+.agenda .turno-AUSENTE.rbc-event { background: var(--error-suave); border-left-color: var(--error); }
+.agenda .turno-LIBERADO.rbc-event { background: transparent; border: 1.5px dashed var(--secundario); }
+.agenda .turno-LIBERADO.rbc-event .rbc-event-content { color: var(--secundario); }
+.agenda .rbc-addons-dnd-dragged-event { opacity: 0.4; }
+.agenda .rbc-event.cierre, .agenda .rbc-background-event { border: 0; border-radius: 0; opacity: 1; padding: 4px 8px; color: var(--secundario); font-size: 0.85rem;
+  background: repeating-linear-gradient(-45deg, var(--apagado) 0 6px, transparent 6px 12px), var(--superficie); pointer-events: none; }
+.agenda .rbc-background-event .rbc-event-label { display: none; }

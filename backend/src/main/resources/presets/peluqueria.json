@@ -1,0 +1,20 @@
+{
+  "rubro": "peluqueria",
+  "nombre": "Peluquería",
+  "descripcion": "Se atiende directamente al cliente.",
+  "usaAtendido": false,
+  "vocabulario": {
+    "atendido": "Cliente", "atendidoPlural": "Clientes",
+    "cliente": "Cliente", "clientePlural": "Clientes",
+    "profesional": "Profesional", "profesionalPlural": "Profesionales"
+  },
+  "campos": [
+    { "clave": "profesionalPreferido", "etiqueta": "Profesional preferido", "tipo": "PROFESIONAL", "destino": "CLIENTE", "obligatorio": false, "publico": false },
+    { "clave": "formulaColor", "etiqueta": "Fórmula de color", "tipo": "TEXTO_LARGO", "destino": "CLIENTE", "obligatorio": false, "publico": false }
+  ],
+  "servicios": [
+    { "nombre": "Corte", "duracionMin": 30, "margenMin": 0 },
+    { "nombre": "Color", "duracionMin": 90, "margenMin": 10 },
+    { "nombre": "Peinado", "duracionMin": 45, "margenMin": 0 }
+  ]
+}

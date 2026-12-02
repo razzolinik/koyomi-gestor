@@ -1,0 +1,20 @@
+{
+  "rubro": "estetica",
+  "nombre": "Estética",
+  "descripcion": "Se atiende directamente al cliente.",
+  "usaAtendido": false,
+  "vocabulario": {
+    "atendido": "Cliente", "atendidoPlural": "Clientes",
+    "cliente": "Cliente", "clientePlural": "Clientes",
+    "profesional": "Profesional", "profesionalPlural": "Profesionales"
+  },
+  "campos": [
+    { "clave": "zona", "etiqueta": "Zona a tratar", "tipo": "TEXTO", "destino": "TURNO", "obligatorio": false, "publico": true },
+    { "clave": "observaciones", "etiqueta": "Observaciones", "tipo": "TEXTO_LARGO", "destino": "CLIENTE", "obligatorio": false, "publico": false }
+  ],
+  "servicios": [
+    { "nombre": "Limpieza facial", "duracionMin": 60, "margenMin": 10 },
+    { "nombre": "Depilación", "duracionMin": 30, "margenMin": 5 },
+    { "nombre": "Masaje", "duracionMin": 50, "margenMin": 10 }
+  ]
+}

@@ -1,0 +1,62 @@
+# Entorno local: Postgres y n8n. La API y el front se corren aparte,
+# o todo junto con: docker compose --profile app up --build
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-turnos}
+      POSTGRES_USER: ${POSTGRES_USER:-turnos_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta en .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?falta en .env}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?falta en .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+      TZ: America/Argentina/Buenos_Aires
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    ports: ["127.0.0.1:5678:5678"]
+    volumes:
+      - n8ndata:/home/node/.n8n
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    profiles: [app]
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-turnos}
+      DB_USER: app_turnos
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      FLYWAY_USER: ${POSTGRES_USER:-turnos_owner}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRETO: ${JWT_SECRETO:?falta en .env}
+      FRONT_URL: http://localhost:5173
+      API_URL: http://localhost:8080
+      COOKIE_SEGURA: "false"
+      PAGOS_PROVEEDOR: simulado
+      CAPTCHA_HABILITADO: "false"
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  front:
+    profiles: [app]
+    build: ./frontend
+    ports: ["127.0.0.1:5173:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  n8ndata:

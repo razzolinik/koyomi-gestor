@@ -1,0 +1,227 @@
+{
+  "name": "Turnos: recordatorios por Telegram (plan B)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "24ce2ba2-5008-5f36-91df-3c77a0ec30fb",
+      "name": "Cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion n SET intentos = n.intentos + 1\nWHERE n.id IN (\n  SELECT id FROM notificacion\n  WHERE estado = 'PENDIENTE' AND intentos < 3 AND enviar_en <= now()\n    AND canal = 'TELEGRAM' AND enviar_en > now() - CASE tipo WHEN 'RECORDATORIO_2H' THEN interval '90 minutes' ELSE interval '18 hours' END\n  ORDER BY enviar_en, id LIMIT 50\n  FOR UPDATE SKIP LOCKED)\nRETURNING n.id, n.tipo, n.destino, n.mensaje, n.datos, n.intentos",
+        "options": {}
+      },
+      "id": "f7026015-b114-5afe-87b2-23364b878a4f",
+      "name": "Tomar pendientes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "hay-id",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2d8e6698-6475-5b88-9f20-fdb9b144aa9a",
+      "name": "Hay algo",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "COMPLETAR_CHAT_ID",
+        "text": "={{ $json.mensaje.replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\") }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Confirmo",
+                    "additionalFields": {
+                      "callback_data": "=CONFIRMO:{{ $json.id }}"
+                    }
+                  },
+                  {
+                    "text": "Cancelo",
+                    "additionalFields": {
+                      "callback_data": "=CANCELO:{{ $json.id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "94fb0d8a-a64e-5159-83db-736bbbddb8ab",
+      "name": "Enviar por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET estado = 'ENVIADO', enviado_en = now(), error = NULL WHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Tomar pendientes').item.json.id] }}"
+        }
+      },
+      "id": "81f0ff37-0cba-543b-b3b3-140f019204dd",
+      "name": "Marcar enviado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET error = left($2, 1000), estado = CASE WHEN intentos >= 3 THEN 'ERROR' ELSE estado END WHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Tomar pendientes').item.json.id, String($json.error?.message ?? $json.error ?? 'Error sin detalle')] }}"
+        }
+      },
+      "id": "00781b9e-dce2-50a6-8c6d-54d9dfd38329",
+      "name": "Marcar error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Plan B: Telegram\nEs el mismo flujo que WhatsApp cambiando solo el nodo de envío. Para la demo va todo a un chat fijo.\n\n1. Credencial Postgres (`n8n_notif`)\n2. Credencial Telegram API (token del bot)\n3. Reemplazar COMPLETAR_CHAT_ID",
+        "height": 260,
+        "width": 420
+      },
+      "id": "f0788750-a4ba-56e6-9a49-828fd9eb47b1",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "Cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Tomar pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tomar pendientes": {
+      "main": [
+        [
+          {
+            "node": "Hay algo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hay algo": {
+      "main": [
+        [
+          {
+            "node": "Enviar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "active": false,
+  "pinData": {}
+}

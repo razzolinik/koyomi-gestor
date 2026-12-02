@@ -1,0 +1,16 @@
+# secretos
+.env
+.env.*
+!.env.example
+# back
+backend/target/
+backend/.pgdata/
+# front
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+# editores
+.idea/
+*.iml
+.vscode/
+.DS_Store

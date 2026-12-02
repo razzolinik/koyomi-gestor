@@ -1,0 +1,23 @@
+{
+  "rubro": "veterinaria",
+  "nombre": "Veterinaria",
+  "descripcion": "Se atiende a una mascota, con su dueño como contacto.",
+  "usaAtendido": true,
+  "vocabulario": {
+    "atendido": "Mascota", "atendidoPlural": "Mascotas",
+    "cliente": "Dueño", "clientePlural": "Dueños",
+    "profesional": "Profesional", "profesionalPlural": "Profesionales"
+  },
+  "campos": [
+    { "clave": "especie", "etiqueta": "Especie", "tipo": "OPCION", "destino": "ATENDIDO", "opciones": ["Perro", "Gato", "Ave", "Conejo", "Otra"], "obligatorio": true, "publico": true },
+    { "clave": "raza", "etiqueta": "Raza", "tipo": "TEXTO", "destino": "ATENDIDO", "obligatorio": false, "publico": true },
+    { "clave": "peso", "etiqueta": "Peso (kg)", "tipo": "NUMERO", "destino": "ATENDIDO", "obligatorio": false, "publico": false },
+    { "clave": "fechaNacimiento", "etiqueta": "Fecha de nacimiento", "tipo": "FECHA", "destino": "ATENDIDO", "obligatorio": false, "publico": false },
+    { "clave": "proximaVacuna", "etiqueta": "Próxima vacuna", "tipo": "FECHA", "destino": "ATENDIDO", "obligatorio": false, "publico": false }
+  ],
+  "servicios": [
+    { "nombre": "Consulta", "duracionMin": 30, "margenMin": 0 },
+    { "nombre": "Vacunación", "duracionMin": 15, "margenMin": 0 },
+    { "nombre": "Baño y corte", "duracionMin": 60, "margenMin": 10 }
+  ]
+}

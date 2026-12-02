@@ -1,0 +1,129 @@
+@import 'tailwindcss';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-ext-400.css';
+@import '@fontsource/shippori-mincho/latin-600.css';
+
+/* ---------- Tokens. Tema y acento son solo cambiar variables. ---------- */
+:root {
+  --fondo: #f5f1ea;
+  --superficie: #fffcf7;
+  --texto: #2a2a26;
+  --secundario: #66635b;
+  --borde: #ddd6ca;
+  --sage: #4e6b57;
+  --sage-suave: #dce5da;
+  --sobre-sage: #f5f1ea;
+  --menu: #4e6b57;
+  --menu-activo: #3f5847;
+  --lila: #6e5a96;
+  --lila-suave: #e8e2f1;
+  --ambar: #85601e;
+  --ambar-suave: #f3e7cd;
+  --error: #a3283c;
+  --error-suave: #f6dfe0;
+  --apagado: #ece7de;
+  --acento: #a84a30;
+  --sobre-acento: #fffcf7;
+  color-scheme: light;
+}
+:root[data-acento='AZUL'] { --acento: #2f5d86; }
+:root[data-acento='PETROLEO'] { --acento: #1f6670; }
+:root[data-acento='GRAFITO'] { --acento: #4a4843; }
+
+:root[data-tema='oscuro'] {
+  --fondo: #1b1d1a;
+  --superficie: #252824;
+  --texto: #ece8e0;
+  --secundario: #a8a49a;
+  --borde: #3b3f39;
+  --sage: #9db8a3;
+  --sage-suave: #2f3a31;
+  --sobre-sage: #1b1d1a;
+  --menu: #212420;
+  --menu-activo: #2f3a31;
+  --lila: #bba9e0;
+  --lila-suave: #352f42;
+  --ambar: #d9ae62;
+  --ambar-suave: #3a3222;
+  --error: #f2898f;
+  --error-suave: #43292c;
+  --apagado: #2e312c;
+  --acento: #e3906f;
+  --sobre-acento: #1b1d1a;
+  color-scheme: dark;
+}
+:root[data-tema='oscuro'][data-acento='AZUL'] { --acento: #8db8de; }
+:root[data-tema='oscuro'][data-acento='PETROLEO'] { --acento: #7fc3cc; }
+:root[data-tema='oscuro'][data-acento='GRAFITO'] { --acento: #c9c4ba; }
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-secundario: var(--secundario);
+  --color-borde: var(--borde);
+  --color-sage: var(--sage);
+  --color-sage-suave: var(--sage-suave);
+  --color-sobre-sage: var(--sobre-sage);
+  --color-menu: var(--menu);
+  --color-menu-activo: var(--menu-activo);
+  --color-lila: var(--lila);
+  --color-lila-suave: var(--lila-suave);
+  --color-ambar: var(--ambar);
+  --color-ambar-suave: var(--ambar-suave);
+  --color-error: var(--error);
+  --color-error-suave: var(--error-suave);
+  --color-apagado: var(--apagado);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --font-sans: 'Zen Kaku Gothic New', 'Segoe UI', system-ui, sans-serif;
+  --font-titulo: 'Shippori Mincho', Georgia, serif;
+  --radius-sm: 6px;
+  --radius-md: 7px;
+  --radius-lg: 8px;
+}
+
+@layer base {
+  html { font-family: var(--font-sans); background: var(--fondo); color: var(--texto); }
+  html[data-densidad='compacta'] { font-size: 14px; }
+  body { margin: 0; min-height: 100dvh; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  button, [role='button'], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+  ::placeholder { color: var(--secundario); opacity: 0.8; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(20 22 19 / 0.45); }
+}
+
+@utility titulo {
+  font-family: var(--font-titulo);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+@utility tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+@utility entrada {
+  width: 100%;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  color: var(--texto);
+  min-height: 2.5rem;
+  &:hover { border-color: var(--secundario); }
+  &:focus-visible { outline: 2px solid var(--sage); outline-offset: 0; border-color: transparent; }
+  &[aria-invalid='true'] { border-color: var(--error); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,206 @@
+{
+  "name": "Turnos: recordatorios por WhatsApp",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "5a5f01eb-d83c-54d0-ae5c-0f6d7a0effdd",
+      "name": "Cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion n SET intentos = n.intentos + 1\nWHERE n.id IN (\n  SELECT id FROM notificacion\n  WHERE estado = 'PENDIENTE' AND intentos < 3 AND enviar_en <= now()\n    AND canal = 'WHATSAPP' AND enviar_en > now() - CASE tipo WHEN 'RECORDATORIO_2H' THEN interval '90 minutes' ELSE interval '18 hours' END\n  ORDER BY enviar_en, id LIMIT 50\n  FOR UPDATE SKIP LOCKED)\nRETURNING n.id, n.tipo, n.destino, n.mensaje, n.datos, n.intentos",
+        "options": {}
+      },
+      "id": "ab4e3ae7-f78e-51dd-a1ba-4dce5743677a",
+      "name": "Tomar pendientes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "hay-id",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "dc74aab4-4d30-55c4-bde9-a95c4b46d07d",
+      "name": "Hay algo",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v23.0/COMPLETAR_PHONE_NUMBER_ID/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.destino, type: 'template', template: { name: $json.datos.plantilla, language: { code: $json.datos.idioma }, components: [{ type: 'body', parameters: $json.datos.parametros.map(text => ({ type: 'text', text })) }] } }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "5dfda15a-d81e-540f-8056-5f402f0e40f4",
+      "name": "Enviar plantilla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET estado = 'ENVIADO', enviado_en = now(), error = NULL, datos = datos || jsonb_build_object('mensajeId', $2::text) WHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Tomar pendientes').item.json.id, $json.messages[0].id] }}"
+        }
+      },
+      "id": "9b6c2cf9-0635-567d-9b3b-e603a12d4d9e",
+      "name": "Marcar enviado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET error = left($2, 1000), estado = CASE WHEN intentos >= 3 THEN 'ERROR' ELSE estado END WHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Tomar pendientes').item.json.id, String($json.error?.message ?? $json.error ?? 'Error sin detalle')] }}"
+        }
+      },
+      "id": "afbcd9d7-801f-53e2-b5a6-5f5e1a66bbc0",
+      "name": "Marcar error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Recordatorios por WhatsApp\nLee la tabla `notificacion` (outbox) y manda la plantilla `recordatorio_turno`.\n\n1. Credencial Postgres con el usuario `n8n_notif`\n2. Credencial WhatsApp API (token de Meta)\n3. Reemplazar COMPLETAR_PHONE_NUMBER_ID en la URL\n\nTres intentos; después queda en ERROR con el detalle.",
+        "height": 260,
+        "width": 420
+      },
+      "id": "a98871fd-40e6-513c-9249-10b6444b9068",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -380
+      ]
+    }
+  ],
+  "connections": {
+    "Cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Tomar pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tomar pendientes": {
+      "main": [
+        [
+          {
+            "node": "Hay algo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hay algo": {
+      "main": [
+        [
+          {
+            "node": "Enviar plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar plantilla": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "active": false,
+  "pinData": {}
+}
