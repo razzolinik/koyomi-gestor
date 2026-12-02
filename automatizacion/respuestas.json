@@ -1,0 +1,248 @@
+{
+  "name": "Turnos: respuestas Confirmo / Cancelo",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "7eff3fac-1907-58e1-bccf-03434fd8e225",
+      "name": "WhatsApp",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "cf109a11-e4ef-5833-84a3-58e1b3a7f392"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "texto",
+              "type": "string",
+              "value": "={{ ($json.messages?.[0]?.button?.text ?? $json.messages?.[0]?.text?.body ?? '').trim().toLowerCase() }}"
+            },
+            {
+              "id": "a2",
+              "name": "mensajeId",
+              "type": "string",
+              "value": "={{ $json.messages?.[0]?.context?.id ?? '' }}"
+            },
+            {
+              "id": "a3",
+              "name": "desde",
+              "type": "string",
+              "value": "={{ $json.messages?.[0]?.from ?? '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "67b6e704-c30a-5f48-a180-e355cfe611b0",
+      "name": "Leer respuesta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.texto }}",
+              "rightValue": "confirmo",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.texto }}",
+              "rightValue": "cancelo",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d4926715-39ea-5474-bacb-603b06224f3c",
+      "name": "Es Confirmo o Cancelo",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET respuesta = $1 WHERE id = (\n  SELECT id FROM notificacion\n  WHERE canal = 'WHATSAPP' AND estado = 'ENVIADO' AND respuesta IS NULL\n    AND (datos->>'mensajeId' = $2 OR ($2 = '' AND destino = $3))\n  ORDER BY enviado_en DESC LIMIT 1)",
+        "options": {
+          "queryReplacement": "={{ [$json.texto.startsWith('confirmo') ? 'CONFIRMO' : 'CANCELO', $json.mensajeId, $json.desde] }}"
+        }
+      },
+      "id": "d910e2c2-1913-5cfa-b135-beaabf435f6c",
+      "name": "Anotar respuesta",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "callback_query"
+        ],
+        "additionalFields": {
+          "chatIds": "COMPLETAR_CHAT_ID"
+        }
+      },
+      "id": "c5fc2bad-4014-59a5-9067-f579200a679b",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        240
+      ],
+      "webhookId": "9fd23fd7-c6d6-54ba-a523-195db9d3e642"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET respuesta = $1 WHERE id = $2::bigint AND canal = 'TELEGRAM' AND respuesta IS NULL",
+        "options": {
+          "queryReplacement": "={{ [$json.callback_query.data.split(':')[0], $json.callback_query.data.split(':')[1]] }}"
+        }
+      },
+      "id": "9ae67ea7-20cc-542c-b453-5dd0e1982c3f",
+      "name": "Anotar respuesta de Telegram",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $('Telegram').item.json.callback_query.id }}",
+        "additionalFields": {
+          "text": "¡Gracias! Ya lo anotamos."
+        }
+      },
+      "id": "a32ea0e9-9071-58a5-8922-2d537a0aca3f",
+      "name": "Avisar que se recibió",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Respuestas del cliente\nn8n solo anota la respuesta en `notificacion`. La API la aplica en su tarea programada: acá no se toca la tabla `turno`.\n\nNecesita una URL pública (Cloudflare Tunnel). Los dos triggers validan por header: Meta firma con X-Hub-Signature-256 y Telegram manda X-Telegram-Bot-Api-Secret-Token.",
+        "height": 260,
+        "width": 420
+      },
+      "id": "8f95465d-44de-5284-9ccc-24870c455b13",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Leer respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer respuesta": {
+      "main": [
+        [
+          {
+            "node": "Es Confirmo o Cancelo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Confirmo o Cancelo": {
+      "main": [
+        [
+          {
+            "node": "Anotar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram": {
+      "main": [
+        [
+          {
+            "node": "Anotar respuesta de Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar respuesta de Telegram": {
+      "main": [
+        [
+          {
+            "node": "Avisar que se recibió",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "active": false,
+  "pinData": {}
+}

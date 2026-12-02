@@ -1,0 +1,4 @@
+.react-grid-item.react-grid-placeholder { background: var(--sage); opacity: 0.18; border-radius: 8px; }
+.panel-editando .react-resizable-handle::after { border-color: var(--texto) !important; }
+/* Fuera de edición nada se mueve: sin animación al cargar ni al cambiar el tamaño de la ventana. */
+:not(.panel-editando) > .react-grid-layout, :not(.panel-editando) > .react-grid-layout > .react-grid-item { transition: none; }

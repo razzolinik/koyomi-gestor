@@ -1,0 +1,13 @@
+{
+  "rubro": "otro",
+  "nombre": "Otro",
+  "descripcion": "Empieza vacío: los servicios y los campos los definís vos.",
+  "usaAtendido": false,
+  "vocabulario": {
+    "atendido": "Cliente", "atendidoPlural": "Clientes",
+    "cliente": "Cliente", "clientePlural": "Clientes",
+    "profesional": "Profesional", "profesionalPlural": "Profesionales"
+  },
+  "campos": [],
+  "servicios": []
+}

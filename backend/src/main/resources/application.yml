@@ -1,0 +1,66 @@
+spring:
+  application.name: turnos
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/turnos}
+    username: ${DB_USER:app_turnos}
+    password: ${DB_PASSWORD:}
+    hikari.maximum-pool-size: ${DB_POOL:8}
+  flyway:
+    # Las migraciones corren con el dueño del esquema; la API, con app_turnos.
+    user: ${FLYWAY_USER:turnos_owner}
+    password: ${FLYWAY_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate:
+      jdbc.time_zone: UTC
+      jdbc.batch_size: 30
+  jackson:
+    time-zone: UTC
+    deserialization.fail-on-unknown-properties: true
+  threads.virtual.enabled: true
+  servlet.multipart.enabled: false
+  mvc.problemdetails.enabled: true
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
+  error.include-message: never
+  compression.enabled: true
+
+management.endpoints.web.exposure.include: health
+management.endpoint.health.probes.enabled: true
+
+springdoc:
+  swagger-ui.path: /swagger
+  api-docs.path: /v3/api-docs
+
+app:
+  front-url: ${FRONT_URL:http://localhost:5173}
+  api-url: ${API_URL:http://localhost:8080}
+  jwt:
+    secreto: ${JWT_SECRETO:}
+    horas: 12
+  cookie-segura: ${COOKIE_SEGURA:true}
+  captcha:
+    habilitado: ${CAPTCHA_HABILITADO:true}
+    secreto: ${CAPTCHA_SECRETO:}
+  pagos:
+    proveedor: ${PAGOS_PROVEEDOR:mercadopago}
+    mp-access-token: ${MP_ACCESS_TOKEN:}
+    mp-webhook-secreto: ${MP_WEBHOOK_SECRETO:}
+  demo: false
+
+---
+# Desarrollo local: sin captcha, pagos simulados y datos de demo
+spring.config.activate.on-profile: dev
+app:
+  cookie-segura: false
+  jwt.secreto: solo-para-desarrollo-local-no-usar-en-produccion
+  captcha.habilitado: false
+  pagos.proveedor: simulado
+  demo: true
+
+---
+spring.config.activate.on-profile: demo
+app.demo: true

@@ -1,0 +1,409 @@
+{
+  "name": "Turnos: Google Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "a241b296-adbd-53e1-8bb3-0879dfedfb8f",
+      "name": "Cada 2 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion n SET intentos = n.intentos + 1\nWHERE n.id IN (\n  SELECT id FROM notificacion\n  WHERE estado = 'PENDIENTE' AND intentos < 3 AND enviar_en <= now()\n    AND canal = 'GOOGLE_CALENDAR'\n  ORDER BY enviar_en, id LIMIT 50\n  FOR UPDATE SKIP LOCKED)\nRETURNING n.id, n.tipo, n.destino, n.mensaje, n.datos, n.intentos",
+        "options": {}
+      },
+      "id": "528ad7ec-1900-5757-a715-f2163b591f91",
+      "name": "Tomar pendientes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "hay-id",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2e0229da-f30f-514f-a175-b768b943a9d1",
+      "name": "Hay algo",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "CALENDARIO_CREAR",
+                    "leftValue": "={{ $json.tipo }}",
+                    "rightValue": "CALENDARIO_CREAR",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Crear"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "CALENDARIO_MOVER",
+                    "leftValue": "={{ $json.tipo }}",
+                    "rightValue": "CALENDARIO_MOVER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Mover"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "CALENDARIO_BORRAR",
+                    "leftValue": "={{ $json.tipo }}",
+                    "rightValue": "CALENDARIO_BORRAR",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Borrar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa1fc4b7-fb18-5e42-9af5-4a50496f6de1",
+      "name": "Qué hacer",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COMPLETAR_CALENDAR_ID"
+        },
+        "start": "={{ $json.datos.inicio }}",
+        "end": "={{ $json.datos.fin }}",
+        "additionalFields": {
+          "id": "={{ $json.datos.eventoId }}",
+          "summary": "={{ $json.datos.titulo }}",
+          "description": "={{ 'Con ' + $json.datos.profesional }}"
+        }
+      },
+      "id": "6ac2c147-95ce-5f29-8151-448e685f9860",
+      "name": "Crear evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        -180
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COMPLETAR_CALENDAR_ID"
+        },
+        "eventId": "={{ $json.datos.eventoId }}",
+        "updateFields": {
+          "start": "={{ $json.datos.inicio }}",
+          "end": "={{ $json.datos.fin }}",
+          "summary": "={{ $json.datos.titulo }}",
+          "description": "={{ 'Con ' + $json.datos.profesional }}"
+        }
+      },
+      "id": "9c9a749b-d3b4-5e7a-a5f5-9550396e91f6",
+      "name": "Mover evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        20
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COMPLETAR_CALENDAR_ID"
+        },
+        "eventId": "={{ $json.datos.eventoId }}",
+        "options": {}
+      },
+      "id": "efb7bed5-6ea1-5f8a-b785-9ea67f86e223",
+      "name": "Borrar evento",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        220
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET estado = 'ENVIADO', enviado_en = now(), error = NULL WHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Tomar pendientes').item.json.id] }}"
+        }
+      },
+      "id": "945ceb0c-1a5c-51fa-b8fd-fe7fce6e9fa6",
+      "name": "Marcar enviado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1160,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE notificacion SET error = left($2, 1000), estado = CASE WHEN intentos >= 3 THEN 'ERROR' ELSE estado END WHERE id = $1",
+        "options": {
+          "queryReplacement": "={{ [$('Tomar pendientes').item.json.id, String($json.error?.message ?? $json.error ?? 'Error sin detalle')] }}"
+        }
+      },
+      "id": "1fc86d9e-8997-598b-8986-9069919bd2d0",
+      "name": "Marcar error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1160,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Google Calendar\nCrea, mueve y borra eventos leyendo el mismo outbox. La app no maneja tokens de Google.\n\n1. Credencial Postgres (`n8n_notif`)\n2. Credencial Google Calendar OAuth2\n3. Elegir el calendario en los tres nodos",
+        "height": 260,
+        "width": 420
+      },
+      "id": "362aa17f-1d5f-54f3-aca6-8a32f862e36a",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "Cada 2 minutos": {
+      "main": [
+        [
+          {
+            "node": "Tomar pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tomar pendientes": {
+      "main": [
+        [
+          {
+            "node": "Hay algo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hay algo": {
+      "main": [
+        [
+          {
+            "node": "Qué hacer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qué hacer": {
+      "main": [
+        [
+          {
+            "node": "Crear evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mover evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Borrar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear evento": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mover evento": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrar evento": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "active": false,
+  "pinData": {}
+}
