@@ -54,7 +54,7 @@ Cada capa llama solo a la de abajo. n8n nunca toca la API.
 
 **Dos turnos no se pisan porque la base no lo deja.** Una validación en el código tiene una ventana entre
 "miro si está libre" y "guardo". La restricción `EXCLUDE USING gist` de
-[V2](backend/src/main/resources/db/migration/V2__turno_sin_superposicion.sql) no: con veinte pedidos a la vez
+[V2](backend/src/main/resources/db/migration/V2__turno_sin_superposicion.sql) no: con doce pedidos a la vez
 entra uno ([test](backend/src/test/java/com/kiki/turnos/SuperposicionTest.java)).
 
 **Outbox para los recordatorios.** Se guardan en la misma transacción que el turno. Si n8n está apagado no se
