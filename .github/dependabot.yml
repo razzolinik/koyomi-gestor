@@ -1,6 +1,24 @@
+# Las versiones chicas llegan juntas en un solo PR por ecosistema. Los saltos de versión mayor se hacen a mano.
+# Ignorar los mayores no frena los arreglos de seguridad.
 version: 2
 updates:
-  - { package-ecosystem: maven, directory: /backend, schedule: { interval: weekly } }
-  - { package-ecosystem: npm, directory: /frontend, schedule: { interval: weekly } }
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly } }
-  - { package-ecosystem: docker, directories: [/backend, /frontend], schedule: { interval: monthly } }
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly }
+    groups: { back: { patterns: ["*"] } }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    groups: { front: { patterns: ["*"] } }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { acciones: { patterns: ["*"] } }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule: { interval: monthly }
+    groups: { imagenes: { patterns: ["*"] } }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
